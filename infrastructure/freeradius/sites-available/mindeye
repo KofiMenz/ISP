@@ -1,0 +1,54 @@
+# FreeRADIUS virtual server for MindsEYE ISP Billing.
+# Handles PPPoE and Hotspot authentication, authorization and accounting.
+
+server mindeye {
+    listen {
+        type = auth
+        ipaddr = *
+        port = 1812
+    }
+    listen {
+        type = acct
+        ipaddr = *
+        port = 1813
+    }
+
+    authorize {
+        sql
+        expiration
+        logintime
+    }
+
+    authenticate {
+        Auth-Type PAP {
+            pap
+        }
+        Auth-Type CHAP {
+            chap
+        }
+        Auth-Type MS-CHAP {
+            mschap
+        }
+    }
+
+    preacct {
+        update control {
+            &Tmp-String-1 := "%{User-Name}"
+        }
+    }
+
+    accounting {
+        sql
+    }
+
+    session {
+        sql
+    }
+
+    post-auth {
+        sql
+    }
+
+    pre-proxy { }
+    post-proxy { }
+}

@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mindeye-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mindeye}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mindeye_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-mindeye_isp}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mindeye} -d ${POSTGRES_DB:-mindeye_isp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: mindeye-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass ${REDIS_PASSWORD}}
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # FreeRADIUS is included in development but disabled by default.
+  # Enable with: docker compose --profile radius up
+  freeradius:
+    image: freeradius/freeradius-server:3.2.5
+    container_name: mindeye-freeradius
+    profiles: ["radius"]
+    restart: unless-stopped
+    ports:
+      - "1812:1812/udp"
+      - "1813:1813/udp"
+    volumes:
+      - ./freeradius/clients.conf:/etc/raddb/clients.conf:ro
+      - ./freeradius/mods-available/sql:/etc/raddb/mods-available/sql:ro
+      - ./freeradius/sites-available/mindeye:/etc/raddb/sites-available/mindeye:ro
+    environment:
+      - RADIUS_DB_HOST=postgres
+      - RADIUS_DB_NAME=${POSTGRES_DB:-mindeye_isp}
+      - RADIUS_DB_USER=${POSTGRES_USER:-mindeye}
+      - RADIUS_DB_PASSWORD=${POSTGRES_PASSWORD:-mindeye_dev}
+
+volumes:
+  postgres-data:
+  redis-data:

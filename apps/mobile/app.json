@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "MindsEYE ISP",
+    "slug": "mindeye-isp",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "mindeyeisp",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0b1d2e",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mindeyecr8tive.isp"
+    },
+    "android": {
+      "package": "com.mindeyecr8tive.isp",
+      "adaptiveIcon": {
+        "backgroundColor": "#0b1d2e"
+      }
+    },
+    "plugins": ["expo-router"],
+    "extra": {
+      "apiUrl": "http://localhost:4000/api/v1",
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}

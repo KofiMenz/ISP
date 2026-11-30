@@ -1,0 +1,61 @@
+# Dependencies
+node_modules/
+**/node_modules/
+.pnp
+.pnp.*
+
+# Builds
+**/.next/
+**/dist/
+**/build/
+**/out/
+**/.expo/
+**/web-build/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+secrets/
+
+# Prisma
+packages/database/prisma/migrations/dev.db*
+packages/database/prisma/migrations/*.db*
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+
+# Test / coverage
+coverage/
+**/coverage/
+.nyc_output/
+
+# Backups
+backups/
+*.dump
+*.sql.gz
+
+# Docker volumes
+postgres-data/
+redis-data/
+
+# Misc
+*.tsbuildinfo
+.turbo/
+.cache/
