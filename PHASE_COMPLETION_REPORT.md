@@ -2,6 +2,41 @@
 
 ---
 
+## PHASE 9 — Captive Portal & Customer Web Portal (partial)
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Public portal API** (`/api/v1/portal/:slug/*`, all `@Public()`): tenant resolved by slug; `GET /config` (branding + active packages), `POST /vouchers/redeem` (voucher code = credential, optional phone binding, activates subscription), `POST /register` (self-registration with generated customerCode), `GET /status?phone=` (account + subscription status), `POST /purchase` (package purchase → gateway checkout URL or manual payment record).
+- **Payments reuse**: portal purchases go through `PaymentsService.create` — activation only after verified payment or confirmed manual payment; gateway checkouts return `checkoutUrl`.
+- **Web portal page** (`/portal?tenant=<slug>`): responsive single-page app — package grid (price/duration/data/devices/speed), voucher redeem, registration, status check, purchase modal with method selector (Mobile Money / Card / Cash / Bank Transfer) and checkout redirect.
+- **Chrome-free portal**: sidebar + topbar hidden on `/portal` and `/login` routes.
+- Tenant branding (`brandingJson`) surfaced via config endpoint for template customization.
+
+### 2. Files created / modified
+
+- API: `src/portal/{portal.module.ts,portal.controller.ts,portal.service.ts}`; `app.module.ts` (+PortalModule)
+- Web: `src/app/portal/page.tsx`; `components/layout/{sidebar,topbar}.tsx` (hide on portal/login)
+
+### 5. Tests executed
+
+- `nest build` clean; `next build` clean (21 routes incl. `/portal`). Endpoints not exercised against live DB (no Postgres running in dev env) — logic reviewed; voucher redemption path reuses tested `VouchersService.redeem`.
+
+### 6. Known issues / remaining
+
+- **Captive-portal detection/redirect** (router `www` hotspot servlet redirect to portal URL) is router-side config — documented requirement, not code. MikroTik hotspot walled-garden + portal URL template pending Phase 12/15 docs.
+- Customer login (JWT for portal users) not yet implemented — portal is phone/voucher-code based for now; full customer accounts land with Phase 19 portal polish.
+- WhatsApp/SMS purchase confirmations pending Phase 11.
+- Portal template customization UI (per-tenant branding editor) pending Settings module.
+
+### 7. Security considerations
+
+- All portal endpoints rate-limitable public surface; voucher codes remain unguessable (Phase 5 alphabet); phone-based status lookup exposes only subscription status (no PII beyond name/code).
+- Purchase requires registered phone → prevents anonymous payment spam; gateway paths still verify server-side.
+
+---
+
 ## PHASE 8 — Payment Gateways, Invoices & Reconciliation
 
 **Date:** 2026-12-01

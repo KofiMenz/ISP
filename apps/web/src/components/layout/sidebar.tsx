@@ -8,6 +8,7 @@ import { APP_NAME, APP_OWNER } from "@mindeye/shared";
 
 export function Sidebar() {
   const pathname = usePathname();
+  if (pathname.startsWith("/portal") || pathname === "/login") return null;
 
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:flex">

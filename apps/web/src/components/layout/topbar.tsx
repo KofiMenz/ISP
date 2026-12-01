@@ -15,6 +15,7 @@ export function Topbar() {
   const [mobileNav, setMobileNav] = useState(false);
 
   const current = MODULES.find((m) => pathname === `/${m.slug}` || pathname.startsWith(`/${m.slug}/`));
+  if (pathname.startsWith("/portal") || pathname === "/login") return null;
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 sm:px-6">
