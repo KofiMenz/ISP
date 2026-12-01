@@ -6,9 +6,10 @@ import { HubtelProvider } from "./providers/hubtel.provider";
 import { PrismaModule } from "../prisma/prisma.module";
 import { VouchersModule } from "../vouchers/vouchers.module";
 import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
-  imports: [PrismaModule, VouchersModule, SubscriptionsModule],
+  imports: [PrismaModule, VouchersModule, SubscriptionsModule, NotificationsModule],
   controllers: [PaymentsController],
   providers: [PaymentsService, PaystackProvider, HubtelProvider],
   exports: [PaymentsService],

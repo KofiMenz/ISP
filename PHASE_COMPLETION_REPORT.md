@@ -2,6 +2,31 @@
 
 ---
 
+## PHASE 11 — Notifications & Automated Messaging (partial)
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **NotificationService**: `send()` (template render → PENDING row → immediate dispatch attempt → SENT with providerRef or FAILED with error — never fake-sent), `notifyCustomer()` (channel fan-out to phone/email), `list`, `retry`, `templates`
+- **Dispatcher**: real provider calls — SMS via configurable HTTP gateway (`SMS_API_URL`/`SMS_API_KEY`/`SMS_SENDER_ID`), Email via webhook (`EMAIL_WEBHOOK_URL`/`EMAIL_API_KEY`), WhatsApp via Meta Cloud API (`WHATSAPP_TOKEN`/`WHATSAPP_PHONE_ID`). Unconfigured providers → FAILED status with clear error.
+- **Templates**: payment.receipt, subscription.activated, subscription.expiring, voucher.redeemed, account.registered — `{{var}}` rendering with tenant name injection
+- **Wired**: successful payment settlement → `payment.receipt` SMS to customer (async, failure-safe)
+- API: `GET /notifications`, `GET /notifications/templates`, `POST /notifications/:id/retry` (`tenant.settings.*`)
+
+### 6. Known issues / remaining
+
+- **No provider credentials in dev** — SMS/email/WhatsApp paths are code-complete but unverified; requires Arkesel/Hubtel SMS or Meta WABA credentials + testing.
+- PUSH/IN_APP channels defined in enum but not dispatched (IN_APP can be marked SENT trivially — pending UI bell).
+- No BullMQ queue yet — sends are synchronous; retry is manual. Scheduled expiry warnings need a cron worker (Phase 12).
+- Per-tenant provider credentials (SaaS mode) not yet supported — env-global only.
+
+### 7. Security considerations
+
+- Provider secrets env-only; recipient PII only sent to configured providers; failed sends retain error for audit.
+
+---
+
 ## PHASE 10 — Agents, Resellers & Commissions (partial)
 
 **Date:** 2026-12-01

@@ -9,6 +9,7 @@ import { randomBytes } from "crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { VouchersService } from "../vouchers/vouchers.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import { PaystackProvider } from "./providers/paystack.provider";
 import { HubtelProvider } from "./providers/hubtel.provider";
 import type { PaymentProvider } from "./providers/payment-provider.interface";
@@ -36,6 +37,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly vouchers: VouchersService,
     private readonly subscriptions: SubscriptionsService,
+    private readonly notifications: NotificationsService,
     private readonly paystack: PaystackProvider,
     private readonly hubtel: HubtelProvider,
   ) {
@@ -398,6 +400,16 @@ export class PaymentsService {
       } catch (err) {
         this.logger.warn(`Voucher auto-redeem failed for ${meta.voucherCode}: ${err}`);
       }
+    }
+
+    if (payment.customerId) {
+      this.notifications
+        .notifyCustomer(tenantId, payment.customerId, "payment.receipt", {
+          amount: Number(payment.amount),
+          currency: payment.currency,
+          reference: payment.providerRef ?? payment.id,
+        })
+        .catch((err) => this.logger.warn(`Receipt notification failed: ${err}`));
     }
 
     if (typeof meta.subscriptionId === "string") {
