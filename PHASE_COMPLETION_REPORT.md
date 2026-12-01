@@ -2,6 +2,56 @@
 
 ---
 
+## PHASE 6 — MikroTik Integration & Router Management (partial — RADIUS accounting pending)
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Router CRUD**: register/edit/remove routers (MikroTik, UniFi, Omada, Ruijie/Reyee, Generic) with host, API port, model, location, notes; soft delete
+- **Credential security**: API username/password/secret stored AES-256-GCM encrypted (`RouterCredential.*Enc`); credentials are NEVER included in API responses — reads return metadata only; rotation supported via update
+- **Vendor adapter architecture**: `RouterAdapter` interface + `RouterAdapterFactory` + capability matrix endpoint (`GET /routers/capabilities`)
+- **MikroTik adapter** (real implementation, `node-routeros`): health check (`/system/resource`, `/system/identity` → CPU/mem/uptime/identity/latency), live PPPoE + hotspot session listing, session disconnect, reboot
+- **Stub adapters** for UniFi/Omada/Ruijie/Generic registered with honest capability flags (Phase 7 fills implementations)
+- **Live health checks**: `POST /routers/:id/check` persists status (ONLINE/OFFLINE) + `lastSeenAt`, writes `NetworkEvent` + `AuditLog`
+- **Live sessions**: `GET /routers/:id/sessions?service=pppoe|hotspot` (returns `supported:false` when vendor/firmware lacks support), `POST /routers/:id/disconnect`
+- **RADIUS session records**: `GET /sessions` — paginated, searchable RadiusSession history with active-count
+- **Auto-provisioning**: `RouterCapability` row seeded from the vendor capability matrix on router creation
+- Web `/routers` page: list with status badges, add-router form (credentials marked encrypted), check button, vendor capability matrix table
+
+### 2. Files created
+
+- API: `src/network/{types.ts,network.module.ts,router-adapter.factory.ts,adapters/mikrotik.adapter.ts}`, `src/routers/*`, `src/sessions/*`
+- Web: `src/app/routers/page.tsx`
+- Deps: `node-routeros` (replaces `routeros-client` wrapper after API review)
+
+### 3. Database changes
+
+- None (uses `Router`, `RouterCredential`, `RouterCapability`, `RadiusSession`, `NetworkEvent`, `AuditLog`).
+
+### 4. APIs implemented
+
+`GET|POST /routers`, `GET|PATCH|DELETE /routers/:id`, `GET /routers/capabilities`, `POST /routers/:id/check`, `GET /routers/:id/sessions`, `POST /routers/:id/disconnect`, `GET /sessions`
+
+### 5. Tests executed
+
+- `nest build`, `next build` clean.
+- MikroTik adapter is code-complete but **not hardware-verified** — no physical router or lab device available; adapter error paths are exercised defensively. Honest status: integration interface + simulated verification only.
+
+### 6. Known issues / remaining
+
+- **FreeRADIUS accounting ingest** (`radacct` → `RadiusSession`/`RadiusAccounting` reconciliation, interim updates, idempotent dedupe) is NOT yet implemented — requires the RADIUS SQL schema + a reconciliation worker. Queued next.
+- UniFi/Omada/Ruijie adapters are stubs pending Phase 7.
+- Scheduled health checks (polling workers with safe intervals) land in Phase 12.
+
+### 7. Security considerations
+
+- Credentials encrypted at rest (AES-256-GCM), decrypted only inside adapter calls — never serialized to clients.
+- `routers.credentials.write` permission reserved for credential rotation flows.
+- Disconnect/check actions audited.
+
+---
+
 ## PHASE 5 — Voucher Management
 
 **Date:** 2026-12-01

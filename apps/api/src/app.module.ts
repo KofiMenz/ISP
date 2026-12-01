@@ -17,6 +17,9 @@ import { PackagesModule } from "./packages/packages.module";
 import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 import { LocationsModule } from "./locations/locations.module";
 import { VouchersModule } from "./vouchers/vouchers.module";
+import { NetworkModule } from "./network/network.module";
+import { RoutersModule } from "./routers/routers.module";
+import { SessionsModule } from "./sessions/sessions.module";
 
 @Module({
   imports: [
@@ -39,6 +42,9 @@ import { VouchersModule } from "./vouchers/vouchers.module";
     SubscriptionsModule,
     LocationsModule,
     VouchersModule,
+    NetworkModule,
+    RoutersModule,
+    SessionsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
