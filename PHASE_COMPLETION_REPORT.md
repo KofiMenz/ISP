@@ -6,6 +6,7 @@
 > - MFA (TOTP) + password reset added to auth API; web UI for login MFA challenge, `/forgot-password`, `/reset-password`; admin pages added for payments, billing (invoices), agents, notifications, reports. All build clean; 12/12 tests pass.
 > - All remaining placeholder modules replaced with real pages: staff (users CRUD/suspend/reset-pw), hotspot + PPPoE (subscription views filtered by package serviceType), support (new tickets API + UI), settings (new tenant-settings API + UI). New API modules: `support`, `settings`. Web now serves 24 routes; zero placeholder pages remain.
 > - `/security` page added: TOTP MFA enrolment/disable UI (with QR code rendering of the otpauth URL via `qrcode`) + active-session list with revoke/revoke-others (uses existing `/auth/mfa/*` + `/auth/sessions` endpoints). `/auth/me` now returns `mfaEnabled`. Topbar security icon links to it.
+> - **PWA support added** (Phase-1 instruction delta): `public/manifest.webmanifest`, generated PNG icons (192/512), `public/sw.js` service worker (network-first navigations, cache-first static assets, `/offline` fallback, never caches `/api/`), `/offline` page, manifest/icons/appleWebApp/themeColor metadata in root layout, `ServiceWorkerRegister` component (production only). Installable on Android Chrome + iOS Safari (Add to Home Screen). HTTPS required for SW — provided by `infrastructure/nginx/mindeye.conf`.
 
 ---
 
