@@ -1,9 +1,68 @@
-# PHASE 1 COMPLETION REPORT — Project Foundation
+# PHASE COMPLETION REPORTS — MindsEYE ISP Billing
+
+---
+
+## PHASE 2 — Authentication, Users, Roles, Permissions & Tenant Management
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Authentication**: staff login (`POST /auth/login`), refresh-token rotation (`POST /auth/refresh`), logout with session revocation (`POST /auth/logout`), current principal (`GET /auth/me`)
+- **Password security**: Argon2id hashing via `@node-rs/argon2` (`PasswordService`)
+- **Token strategy**: short-lived JWT access token (default 15m) + opaque 48-byte refresh token stored **SHA-256 hashed** in `UserSession` with rotation and revocation; HttpOnly cookies + Bearer header support
+- **RBAC**: global `JwtAuthGuard` + `PermissionsGuard`; `@Public()` and `@RequirePermissions(...)` decorators; permission keys canonical in `@mindeye/shared`; super-admin bypass
+- **Audit logging**: login, user create/update, password reset write `AuditLog` rows with IP/user-agent
+- **Users module**: paginated tenant-scoped list, get, create (with role assignment), update (roles/status), reset-password (revokes all sessions), suspend
+- **Tenants module** (super-admin): list/get/create/update/suspend; tenant creation optionally provisions an ISP_OWNER account in a transaction
+- **Roles module**: list roles with permission keys
+- **Crypto**: AES-256-GCM `EncryptionService` for credential/PII fields (ready for router secrets in Phase 6); env key enforced as 64-hex
+- **Web**: `/login` page, `AuthProvider` context, token refresh-on-401 client, topbar shows user/roles + sign-out
+
+### 2. Files created
+
+- API: `src/common/decorators/{auth.decorators,current-user.decorator}.ts`, `src/common/guards/{jwt-auth.guard,permissions.guard}.ts`, `src/common/crypto/{crypto.module,password.service,encryption.service,crypto.spec}.ts`, `src/auth/*` (module/controller/service/dto), `src/users/*`, `src/tenants/*`, `src/roles/*`
+- Web: `src/app/login/page.tsx`, `src/components/auth-provider.tsx`, `src/lib/auth-client.ts`
+- Modified: `src/app.module.ts` (global guards + modules), `src/app/layout.tsx`, `src/components/layout/topbar.tsx`, `prisma/seed.ts` (super-admin role), `health/auth controllers` (`@Public`)
+
+### 3. Database changes
+
+- None — Phase 2 uses existing schema (`User`, `Role`, `Permission`, `UserSession`, `AuditLog`, `Tenant`).
+
+### 4. APIs implemented
+
+`POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`,
+`GET|POST /users`, `GET|PATCH /users/:id`, `POST /users/:id/reset-password|suspend`,
+`GET|POST /tenants`, `GET|PATCH /tenants/:id`, `POST /tenants/:id/suspend`, `GET /roles`
+(all under `/api/v1`, Bearer/cookie auth, permission-guarded)
+
+### 5. Tests executed
+
+- jest: `configuration.spec.ts` (4) + `crypto.spec.ts` (5: AES-GCM round-trip, random IV, tamper rejection, sha256, Argon2id hash/verify) — **9/9 passed**
+- `nest build` clean; `next build` clean (19 routes)
+- Runtime smoke: `/health` public 200; `/users` without token → 401; `/auth/login` reachable (500 only because Postgres is not running on this machine — expected)
+
+### 6. Known issues
+
+- DB-backed flows (login success path, user CRUD) untested end-to-end until Docker/Postgres available; code paths reviewed, integration tests queued.
+- MFA fields exist on `User`; TOTP enforcement planned for a later hardening pass.
+- Permissions embedded in JWT (15m TTL); revocation propagates on refresh.
+
+### 7. Security considerations
+
+- Refresh tokens never stored raw; rotation on every use; logout revokes server-side.
+- Password reset revokes all sessions.
+- Suspended users cannot refresh (status checked on refresh).
+- Cookies: `Secure` in production, `SameSite=Strict` for refresh, `Lax` for access.
+- Rate limiting (120/min) applies globally; login endpoint additionally throttled by default guard.
+
+---
+
+## PHASE 1 — Project Foundation
 
 **Date:** 2026-11-30
-**Phase:** 1 — Project foundation, monorepo, database, Redis, Docker, environment configuration and dashboard shell
 
-## 1. Completed features
+### Completed features
 
 - npm workspaces monorepo: `apps/web`, `apps/api`, `apps/mobile`, `packages/database`, `packages/shared`
 - PostgreSQL 16 + Redis 7 via `docker-compose.yml` (FreeRADIUS behind `radius` profile)
@@ -11,65 +70,21 @@
 - NestJS API skeleton: env validation (zod), helmet, CORS, cookie parser, global validation pipe, throttling, Swagger at `/docs`, `/api/v1/health` + `/health/ready`
 - Next.js 15 admin dashboard shell: navy/teal brand theme, dark/light mode, responsive sidebar + topbar, module navigation, honest empty/error states (no fabricated stats)
 - Shared package: permission catalog, role→permission map, constants, pagination DTOs
-- Expo mobile app scaffold (dependencies pinned; full implementation in Phase 13)
-- FreeRADIUS config skeleton (clients, SQL module, virtual server)
-- Docs: README, architecture overview, Windows PowerShell setup guide
-- Seed script: permissions, system roles, default tenant, super admin (idempotent)
+- Expo mobile app scaffold; FreeRADIUS config skeleton; seed script; docs
 
-## 2. Files created (key paths)
+### Database changes
 
-- Root: `package.json`, `.env.example`, `.gitignore`, `README.md`, `docker-compose.yml`, `PHASE_COMPLETION_REPORT.md`
-- `packages/database/prisma/schema.prisma` (965 lines, 36 models), `prisma/seed.ts`, `prisma/migrations/20261130000000_init/migration.sql`, `src/index.ts`
-- `packages/shared/src/{constants,permissions,pagination,types,index}.ts`
-- `apps/api/src/{main,app.module}.ts`, `config/configuration.ts`, `prisma/*`, `health/*`, `jest.config.js`
-- `apps/web/src/app/{layout,page,globals.css,dashboard/page,[module]/page}.tsx`, `components/{theme-provider,stat-card}.tsx`, `components/layout/{sidebar,topbar}.tsx`, `components/ui/card.tsx`, `lib/{api,modules,cn}.ts`
-- `apps/mobile/{package.json,app.json,README.md}`
-- `infrastructure/freeradius/{README.md,clients.conf,mods-available/sql,sites-available/mindeye}`
-- `docs/{architecture/overview.md,setup/windows-setup.md}`
+- Initial migration `20261130000000_init` (36 tables). **Applied pending** — requires `docker compose up -d postgres` then `npm run db:migrate && npm run db:seed`.
 
-## 3. Files modified
+### Tests executed (Phase 1)
 
-- None (greenfield repository).
+- jest config spec 4/4; `nest build`, `next build`, `tsc` for packages — all clean; API runtime smoke OK.
 
-## 4. Database changes
+### Known issues (Phase 1)
 
-- Initial migration `20261130000000_init` generated via `prisma migrate diff` (PostgreSQL provider). **Not yet applied** — requires running PostgreSQL (`docker compose up -d postgres` then `npm run db:migrate && npm run db:seed`). Docker Desktop is not installed on this build machine; migration SQL was generated and statically verified (36 CREATE TABLE statements).
+- Docker Desktop absent on build machine → DB integration pending.
+- Mobile deps deferred to Phase 13.
 
-## 5. APIs implemented
+### Security considerations (Phase 1)
 
-- `GET /api/v1/health` — liveness
-- `GET /api/v1/health/ready` — readiness incl. DB ping
-- Swagger UI at `/docs`
-
-## 6. Tests executed
-
-- `apps/api`: jest — `configuration.spec.ts`, **4/4 passed** (env validation: valid config, missing DATABASE_URL, weak JWT secret, bad encryption key)
-- `apps/web`: `next build` — compiled successfully, type-checked, 18 routes generated
-- `apps/api`: `nest build` — clean
-- Runtime smoke test: API booted, `/health` returned `{"status":"ok"}`, `/health/ready` returned `degraded` with `database: down` (expected — no Postgres running)
-
-## 7. Test results
-
-All executed tests pass. DB-backed integration tests are pending until PostgreSQL is available on the dev machine.
-
-## 8. Known issues / environment limitations
-
-- **Docker Desktop not installed** on this machine → Postgres/Redis/FreeRADIUS not running; migration not applied; seed not run. All commands documented in `docs/setup/windows-setup.md`.
-- Mobile workspace dependencies intentionally not installed during Phase 1 (Expo is heavy); install with `npm install` when starting Phase 13.
-- `Role.@@unique([tenantId, name])` cannot dedupe system roles (NULL tenantId) — seed uses find-then-create; documented in `seed.ts`.
-- Next.js warns about multiple lockfiles (`C:\Users\katie\package-lock.json` outside repo) — cosmetic; `outputFileTracingRoot` can be set if needed.
-- Prisma 6.19.3 installed (v7 available as RC — staying on stable v6).
-
-## 9. Security considerations
-
-- `.env` is gitignored; `.env.example` contains placeholders only.
-- Env validation rejects weak JWT secrets and non-64-hex credential keys at boot.
-- Helmet, CORS allowlist, global ValidationPipe (whitelist + forbidNonWhitelisted), throttling (120 req/min) enabled.
-- Router credentials schema stores only AES-256-GCM ciphertext fields (`RouterCredential.*Enc`).
-- Argon2id dependency (`@node-rs/argon2`) installed for Phase 2 auth.
-- No secrets committed.
-
-## 10. Remaining work (next phases)
-
-- Phase 2: auth (JWT access/refresh, Argon2id, RBAC guards, MFA), users, tenants — apply migration + seed once Docker is available.
-- Phases 3–15 per master spec.
+- `.env` gitignored; env validation rejects weak secrets; helmet/CORS/validation/throttle on; credential fields AES-256-GCM-ready.

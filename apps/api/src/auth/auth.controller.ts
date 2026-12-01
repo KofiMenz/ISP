@@ -1,0 +1,50 @@
+import { Body, Controller, Get, Post, Req, Res } from "@nestjs/common";
+import { ApiCookieAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { Request, Response } from "express";
+import { AuthService } from "./auth.service";
+import { LoginDto, RefreshDto } from "./dto/auth.dto";
+import { CurrentUser, type AuthPrincipal } from "../common/decorators/current-user.decorator";
+import { Public } from "../common/decorators/auth.decorators";
+
+@ApiTags("auth")
+@Controller("auth")
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Public()
+  @Post("login")
+  @ApiOperation({ summary: "Staff login — returns access token + sets HttpOnly cookies" })
+  login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    return this.auth.login(dto, req, res);
+  }
+
+  @Public()
+  @Post("refresh")
+  @ApiOperation({ summary: "Rotate refresh token and issue a new access token" })
+  @ApiCookieAuth("refresh_token")
+  refresh(
+    @Body() dto: RefreshDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.auth.refresh(dto?.refreshToken, req, res);
+  }
+
+  @Public()
+  @Post("logout")
+  @ApiOperation({ summary: "Revoke refresh session and clear cookies" })
+  logout(
+    @Body() dto: RefreshDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.auth.logout(dto?.refreshToken, req, res);
+  }
+
+  @Get("me")
+  @ApiOperation({ summary: "Current authenticated principal" })
+  @ApiCookieAuth("access_token")
+  me(@CurrentUser() user: AuthPrincipal) {
+    return this.auth.me(user);
+  }
+}

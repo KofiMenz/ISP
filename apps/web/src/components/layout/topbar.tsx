@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, Moon, Search, Sun, X } from "lucide-react";
+import { LogOut, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
+import { useAuth } from "@/components/auth-provider";
 import { MODULES } from "@/lib/modules";
 import Link from "next/link";
 
 export function Topbar() {
   const { theme, toggle } = useTheme();
+  const { user, loading, logout } = useAuth();
   const pathname = usePathname();
   const [mobileNav, setMobileNav] = useState(false);
 
@@ -48,9 +50,36 @@ export function Topbar() {
         >
           {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </button>
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-navy-800 text-sm font-semibold text-white dark:bg-brand-teal-600">
-          AD
-        </div>
+        {loading ? (
+          <div className="h-9 w-9 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />
+        ) : user ? (
+          <div className="flex items-center gap-2">
+            <div className="text-right leading-tight">
+              <p className="max-w-[10rem] truncate text-sm font-medium text-slate-700 dark:text-slate-200">
+                {user.email}
+              </p>
+              <p className="text-xs text-slate-400">{user.roles.join(", ") || "staff"}</p>
+            </div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-navy-800 text-sm font-semibold text-white dark:bg-brand-teal-600">
+              {user.email.slice(0, 2).toUpperCase()}
+            </div>
+            <button
+              onClick={() => void logout().then(() => (window.location.href = "/login"))}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
+        ) : (
+          <Link
+            href="/login"
+            className="btn-primary !px-3 !py-1.5 text-xs"
+          >
+            Sign in
+          </Link>
+        )}
       </div>
 
       {mobileNav && (

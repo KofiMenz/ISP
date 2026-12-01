@@ -1,9 +1,17 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { ThrottlerModule } from "@nestjs/throttler";
+import { APP_GUARD } from "@nestjs/core";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { configuration, validateEnv } from "./config/configuration";
 import { PrismaModule } from "./prisma/prisma.module";
+import { CryptoModule } from "./common/crypto/crypto.module";
+import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
+import { PermissionsGuard } from "./common/guards/permissions.guard";
 import { HealthModule } from "./health/health.module";
+import { AuthModule } from "./auth/auth.module";
+import { UsersModule } from "./users/users.module";
+import { TenantsModule } from "./tenants/tenants.module";
+import { RolesModule } from "./roles/roles.module";
 
 @Module({
   imports: [
@@ -15,7 +23,17 @@ import { HealthModule } from "./health/health.module";
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
+    CryptoModule,
     HealthModule,
+    AuthModule,
+    UsersModule,
+    TenantsModule,
+    RolesModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })
 export class AppModule {}

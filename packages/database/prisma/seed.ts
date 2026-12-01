@@ -77,7 +77,7 @@ async function main() {
   }
 
   const ownerRole = await prisma.role.findFirstOrThrow({
-    where: { name: ROLES.ISP_OWNER, isSystem: true },
+    where: { name: ROLES.SUPER_ADMIN, isSystem: true },
   });
   await prisma.userRole.upsert({
     where: { userId_roleId: { userId: admin.id, roleId: ownerRole.id } },

@@ -1,0 +1,87 @@
+"use client";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const TOKEN_KEY = "mindeye_access_token";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  tenantId: string | null;
+  isSuperAdmin: boolean;
+  roles: string[];
+  permissions: string[];
+}
+
+export function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setAccessToken(token: string | null) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_URL}/api/v1${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (res.status === 401 && path !== "/auth/login" && path !== "/auth/refresh") {
+    // Try silent refresh once
+    const refreshed = await refreshSession();
+    if (refreshed) return request<T>(path, init);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message ?? `Request failed (${res.status})`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function login(email: string, password: string) {
+  const data = await request<{ user: AuthUser; accessToken: string }>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  setAccessToken(data.accessToken);
+  return data.user;
+}
+
+export async function refreshSession(): Promise<boolean> {
+  try {
+    const data = await request<{ accessToken: string }>("/auth/refresh", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    setAccessToken(data.accessToken);
+    return true;
+  } catch {
+    setAccessToken(null);
+    return false;
+  }
+}
+
+export async function logout() {
+  try {
+    await request("/auth/logout", { method: "POST", body: JSON.stringify({}) });
+  } finally {
+    setAccessToken(null);
+  }
+}
+
+export async function fetchMe(): Promise<AuthUser | null> {
+  try {
+    return await request<AuthUser>("/auth/me");
+  } catch {
+    return null;
+  }
+}
+
+export { request as apiRequest };
