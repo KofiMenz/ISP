@@ -5,6 +5,7 @@
 > - Web `/dashboard` rewritten as a live client page — real `/dashboard/stats` + `/reports/revenue` data: 8 stat cards, 14-day revenue bar chart, recent network events. No placeholders remain.
 > - MFA (TOTP) + password reset added to auth API; web UI for login MFA challenge, `/forgot-password`, `/reset-password`; admin pages added for payments, billing (invoices), agents, notifications, reports. All build clean; 12/12 tests pass.
 > - All remaining placeholder modules replaced with real pages: staff (users CRUD/suspend/reset-pw), hotspot + PPPoE (subscription views filtered by package serviceType), support (new tickets API + UI), settings (new tenant-settings API + UI). New API modules: `support`, `settings`. Web now serves 24 routes; zero placeholder pages remain.
+> - `/security` page added: TOTP MFA enrolment/disable UI + active-session list with revoke/revoke-others (uses existing `/auth/mfa/*` + `/auth/sessions` endpoints). `/auth/me` now returns `mfaEnabled`. Topbar security icon links to it.
 
 ---
 

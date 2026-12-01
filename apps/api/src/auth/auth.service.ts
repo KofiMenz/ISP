@@ -131,10 +131,13 @@ export class AuthService {
       include: { roles: { include: { role: true } } },
     });
     if (!user) throw new UnauthorizedException("User not found");
-    return this.publicUser({
-      ...principal,
-      roles: user.roles.map((ur) => ur.role.name),
-    });
+    return {
+      ...this.publicUser({
+        ...principal,
+        roles: user.roles.map((ur) => ur.role.name),
+      }),
+      mfaEnabled: user.mfaEnabled,
+    };
   }
 
   // ---- MFA (TOTP) ----

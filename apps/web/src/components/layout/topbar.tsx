@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { LogOut, Menu, Moon, Search, ShieldCheck, Sun, X } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/components/auth-provider";
 import { MODULES } from "@/lib/modules";
@@ -64,6 +64,14 @@ export function Topbar() {
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-navy-800 text-sm font-semibold text-white dark:bg-brand-teal-600">
               {user.email.slice(0, 2).toUpperCase()}
             </div>
+            <Link
+              href="/security"
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              aria-label="Security settings"
+              title="Security"
+            >
+              <ShieldCheck className="h-5 w-5" />
+            </Link>
             <button
               onClick={() => void logout().then(() => (window.location.href = "/login"))}
               className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
