@@ -12,6 +12,7 @@ import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { TenantsModule } from "./tenants/tenants.module";
 import { RolesModule } from "./roles/roles.module";
+import { CustomersModule } from "./customers/customers.module";
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { RolesModule } from "./roles/roles.module";
     UsersModule,
     TenantsModule,
     RolesModule,
+    CustomersModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

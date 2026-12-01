@@ -2,6 +2,54 @@
 
 ---
 
+## PHASE 3 — Customer Management
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- Customer CRUD: create (auto `CUST-XXXXXX` code + profile row), read (detail incl. subscriptions & payments), update, soft-delete (blocked while active subscriptions exist)
+- Account status workflow: suspend / reactivate with audit log entries
+- Ghana phone normalization (`0244…`/`233…`/`+233…` → `+233…`)
+- Duplicate phone prevention per tenant
+- Search (name/phone/email/code), filters (status, category, location), pagination
+- Bulk JSON import (max 5000, per-row error reporting, skips duplicates)
+- CSV export endpoint (`GET /customers/export`)
+- Notes field, categories, location assignment
+- Web UI: `/customers` page — searchable/filterable table, inline create form, suspend/reactivate actions, CSV export, pagination, permission-gated controls, sign-in gate
+
+### 2. Files created
+
+- API: `src/customers/{customers.module,customers.controller,customers.service}.ts`, `src/customers/dto/customer.dto.ts`
+- Web: `src/app/customers/page.tsx`
+- Modified: `src/app.module.ts`
+
+### 3. Database changes
+
+- None (uses existing `Customer`, `CustomerProfile`, `AuditLog`).
+
+### 4. APIs implemented
+
+`GET /customers` (search/filter/paginate), `GET /customers/export` (CSV), `POST /customers/import`, `GET|POST /customers`, `PATCH /customers/:id`, `POST /customers/:id/suspend|reactivate`, `DELETE /customers/:id` — all permission-guarded and tenant-scoped.
+
+### 5. Tests executed
+
+- `nest build` clean; `next build` clean (customers page 6.16 kB); jest suite unchanged 9/9.
+- DB-backed paths pending Postgres availability (same environment limitation as Phase 2).
+
+### 6. Known issues
+
+- Customer detail drawer/subscription history UI is API-ready (`GET /customers/:id` returns subscriptions+payments) but the web detail view lands with the subscriptions module (Phase 4) to avoid duplicate UI.
+- CSV import accepts JSON payload (documented in Swagger); file-upload CSV parsing can be added if needed.
+
+### 7. Security considerations
+
+- All queries tenant-scoped via `actor.tenantId`; super admins get tenant context only through their own tenant (customers are tenant-owned).
+- Destructive delete is soft-delete + guarded against active subscriptions; suspension is audited.
+- Export requires `customers.export` permission; PII not logged.
+
+---
+
 ## PHASE 2 — Authentication, Users, Roles, Permissions & Tenant Management
 
 **Date:** 2026-12-01
