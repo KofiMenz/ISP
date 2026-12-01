@@ -13,6 +13,9 @@ import { UsersModule } from "./users/users.module";
 import { TenantsModule } from "./tenants/tenants.module";
 import { RolesModule } from "./roles/roles.module";
 import { CustomersModule } from "./customers/customers.module";
+import { PackagesModule } from "./packages/packages.module";
+import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
+import { LocationsModule } from "./locations/locations.module";
 
 @Module({
   imports: [
@@ -31,6 +34,9 @@ import { CustomersModule } from "./customers/customers.module";
     TenantsModule,
     RolesModule,
     CustomersModule,
+    PackagesModule,
+    SubscriptionsModule,
+    LocationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

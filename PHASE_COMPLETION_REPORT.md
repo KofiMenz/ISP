@@ -2,6 +2,54 @@
 
 ---
 
+## PHASE 4 — Packages & Subscription Engine
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Package management**: full CRUD — name, type (HOURLY→ANNUAL, DATA_BASED, UNLIMITED, CUSTOM), price+currency, durationMinutes, dataLimitBytes, download/upload Kbps, deviceLimit, validityDays, serviceType (HOTSPOT/PPPOE/BOTH), autoRenew, applicableRouterIds, active flag
+- Shape validation: time-based types require `durationMinutes`; DATA_BASED requires `dataLimitBytes`
+- Deactivation (soft — keeps history); list filters (type, serviceType, active, search) + pagination
+- **Subscription engine**: create (PENDING), activate (computes `expiresAt` = min(duration, validity)), suspend/resume/cancel, renew, idempotent activate, `expireDueSubscriptions()` sweep for the future scheduler
+- Activation sources tracked (`MANUAL|VOUCHER|PAYMENT|AUTO_RENEW`); `paymentId` link reserved for Phase 8
+- **Locations module**: CRUD for customer/router assignment areas (delete guarded by references)
+- Web `/packages` page: filterable table, create/edit form with conditional required fields, deactivate action
+
+### 2. Files created
+
+- API: `src/packages/*`, `src/subscriptions/*`, `src/locations/*`
+- Web: `src/app/packages/page.tsx`
+- Modified: `src/app.module.ts`
+
+### 3. Database changes
+
+- None (uses existing `Package`, `Subscription`, `Location`, `AuditLog`).
+
+### 4. APIs implemented
+
+`GET|POST /packages`, `GET|PATCH /packages/:id`, `POST /packages/:id/deactivate`,
+`GET|POST /subscriptions`, `GET /subscriptions/:id`, `POST /subscriptions/:id/{activate,suspend,cancel,resume,renew}`,
+`GET|POST /locations`, `PATCH|DELETE /locations/:id`
+
+### 5. Tests executed
+
+- `nest build` clean; `next build` clean (`/packages` 6.92 kB); jest 9/9 unchanged.
+- DB-backed paths pending Postgres (environment limitation, unchanged).
+
+### 6. Known issues
+
+- `expireDueSubscriptions()` has no scheduler wired yet — BullMQ repeatable job lands with monitoring phase (Phase 12); method is exported and ready.
+- Subscription↔router enforcement (bandwidth/credentials push) lands with router adapters (Phase 6).
+- Web subscriptions list UI deferred — customer detail view will surface subscriptions in Phase 6/9.
+
+### 7. Security considerations
+
+- All writes tenant-scoped and audited; packages/subscriptions cannot cross tenants.
+- Activation requires verified-payment path in production flows — `activateNow` is an explicit staff override, permission-gated (`subscriptions.write`).
+
+---
+
 ## PHASE 3 — Customer Management
 
 **Date:** 2026-12-01
