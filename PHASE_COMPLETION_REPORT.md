@@ -2,6 +2,44 @@
 
 ---
 
+## PHASE 10 — Agents, Resellers & Commissions (partial)
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Agent CRUD**: create/list/update agents (name, phone, email, per-agent `commissionRate` override, status ACTIVE/SUSPENDED/TERMINATED); wallet auto-provisioned on creation
+- **Reseller CRUD**: create/list resellers (business name, commission rate); wallet auto-provisioned
+- **Wallets**: `GET /wallets/:ownerType/:ownerId`, `POST /wallets/adjust` — staff top-ups/adjustments with mandatory reason, negative-balance guard, audit logged
+- **Sales & commissions**: `POST /agents/sales` records a Transaction (agentId) + accrues Commission (PENDING) at agent rate; `GET /commissions`, `POST /commissions/:id/settle` — atomic wallet credit + SETTLED status
+- **Agent self-service**: `GET /agents/me/stats` — own commissions, wallet balance, total sales (scoped via `agent.userId`; agents cannot see other agents' data)
+- RBAC: `agents.read/write`
+
+### 2. Files created
+
+- API: `src/agents/{agents.module.ts,agents.controller.ts,agents.service.ts}`
+
+### 4. APIs implemented
+
+`GET|POST /agents`, `PATCH /agents/:id`, `POST /agents/sales`, `GET /agents/me/stats`, `GET|POST /resellers`, `GET /wallets/:ownerType/:ownerId`, `POST /wallets/adjust`, `GET /commissions`, `POST /commissions/:id/settle`
+
+### 5. Tests executed
+
+- `nest build` clean. Not exercised against live DB (no Postgres in dev env).
+
+### 6. Known issues / remaining
+
+- **Voucher-sale → commission auto-accrual** is not yet wired: `Voucher`/`VoucherBatch` have no `agentId` column, so agent attribution requires either a schema field (`VoucherBatch.agentId`) or sale recording via `POST /agents/sales`. Queued as follow-up — recommend adding `agentId` to `VoucherBatch` next migration.
+- Agent/reseller portal login (user accounts linked via `Agent.userId`/`Reseller.userId`) pending — staff-side management only for now.
+- Commission statements/exports pending Phase 12 reports.
+
+### 7. Security considerations
+
+- Agent scoping enforced server-side (`myStats` resolves agent by `userId`, never by client-supplied id).
+- Wallet adjustments require reason + permission + audit; settlement is transactional (wallet credit + status in one `$transaction`).
+
+---
+
 ## PHASE 9 — Captive Portal & Customer Web Portal (partial)
 
 **Date:** 2026-12-01

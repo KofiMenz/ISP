@@ -24,6 +24,7 @@ import { RadiusModule } from "./radius/radius.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { InvoicesModule } from "./invoices/invoices.module";
 import { PortalModule } from "./portal/portal.module";
+import { AgentsModule } from "./agents/agents.module";
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { PortalModule } from "./portal/portal.module";
     PaymentsModule,
     InvoicesModule,
     PortalModule,
+    AgentsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
