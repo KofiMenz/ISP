@@ -2,6 +2,55 @@
 
 ---
 
+## PHASE 5 — Voucher Management
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Secure code generation**: `crypto.randomInt` over a confusion-free alphabet (no 0/O/1/I), format `XXXX-XXXX-XXXX`, SHA-256 `codeHash` for lookup, DB-level uniqueness with collision retry (up to 3× count)
+- **Bulk generation**: up to 5000 per batch in a `VoucherBatch` (name, package, price, currency, expiry); per-voucher price/currency/package snapshot
+- **Lifecycle**: UNSOLD → SOLD → REDEEMED (+ ACTIVATED/EXPIRED/CANCELLED), single-redemption enforced in a transaction; expiry checked at redemption
+- **Redemption**: `POST /vouchers/redeem` atomically marks voucher redeemed AND creates+activates a `Subscription` (source=VOUCHER) with expiry computed from the package — the same code path the captive portal will call
+- **Sales tracking**: `mark-sold`, batch `soldCount`, per-status counts
+- **CSV export** of codes per batch/all; printable voucher sheet page with QR codes (`qrcode` lib, payload `MIND-EYE-VOUCHER:<code>`)
+- Web `/vouchers` page: batch cards with status breakdown, filters (status/batch/search), generate form, cancel action; `/vouchers/print?batch=` printable sheet
+
+### 2. Files created
+
+- API: `src/vouchers/{voucher-code.ts,voucher-code.spec.ts,vouchers.service.ts,vouchers.controller.ts,vouchers.module.ts}`
+- Web: `src/app/vouchers/page.tsx`, `src/app/vouchers/print/page.tsx`
+- Deps: `qrcode`, `@types/qrcode` (web)
+- Modified: `src/app.module.ts`
+
+### 3. Database changes
+
+- None (uses existing `Voucher`, `VoucherBatch`, `Subscription`, `AuditLog`).
+
+### 4. APIs implemented
+
+`GET /vouchers`, `GET /vouchers/:id`, `GET /vouchers/batches`, `GET /vouchers/export` (CSV), `POST /vouchers/generate`, `POST /vouchers/:id/mark-sold`, `POST /vouchers/redeem`, `POST /vouchers/:id/cancel`
+
+### 5. Tests executed
+
+- jest: **12/12 passed** — new `voucher-code.spec.ts` verifies format, 5000-code uniqueness, hash normalization
+- `nest build`, `next build` clean
+
+### 6. Known issues
+
+- QR encodes the voucher code only; portal redemption URL binding lands with captive portal (Phase 9).
+- Agent voucher allocation/commissions land in Phase 10 (schema ready).
+- Printable sheet is functional HTML→print; branded PDF templates land with billing/invoice PDF work (Phase 8).
+
+### 7. Security considerations
+
+- Codes are CSPRNG-random — not sequential, not predictable.
+- Lookup by SHA-256 hash only; raw codes not used as DB keys beyond the tenant-scoped unique index.
+- Redemption is transactional: voucher state + subscription creation commit or roll back together.
+- REDEEMED vouchers cannot be reused; CANCELLED/EXPIRED rejected explicitly.
+
+---
+
 ## PHASE 4 — Packages & Subscription Engine
 
 **Date:** 2026-12-01

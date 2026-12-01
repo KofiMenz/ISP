@@ -16,6 +16,7 @@ import { CustomersModule } from "./customers/customers.module";
 import { PackagesModule } from "./packages/packages.module";
 import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 import { LocationsModule } from "./locations/locations.module";
+import { VouchersModule } from "./vouchers/vouchers.module";
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { LocationsModule } from "./locations/locations.module";
     PackagesModule,
     SubscriptionsModule,
     LocationsModule,
+    VouchersModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
