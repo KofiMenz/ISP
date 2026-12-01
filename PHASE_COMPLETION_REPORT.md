@@ -4,6 +4,36 @@
 > - `VoucherBatch.agentId` added (migration `20261202000000_voucher_batch_agent`) — voucher batches can be allocated to agents; `POST /vouchers/generate` accepts `agentId`, and `markSold` now auto-accrues commission via `AgentsService.recordSale` when the batch is agent-allocated. Closes the Phase-10 gap.
 > - Web `/dashboard` rewritten as a live client page — real `/dashboard/stats` + `/reports/revenue` data: 8 stat cards, 14-day revenue bar chart, recent network events. No placeholders remain.
 > - MFA (TOTP) + password reset added to auth API; web UI for login MFA challenge, `/forgot-password`, `/reset-password`; admin pages added for payments, billing (invoices), agents, notifications, reports. All build clean; 12/12 tests pass.
+> - All remaining placeholder modules replaced with real pages: staff (users CRUD/suspend/reset-pw), hotspot + PPPoE (subscription views filtered by package serviceType), support (new tickets API + UI), settings (new tenant-settings API + UI). New API modules: `support`, `settings`. Web now serves 24 routes; zero placeholder pages remain.
+
+---
+
+## POST-PHASE UPDATE — Full Admin UI Coverage
+
+**Date:** 2026-12-03 (cont.)
+
+### Completed
+
+- **Staff page** (`/staff`) — staff list with search/pagination, add-staff modal (role assignment from `/roles`), suspend/activate, admin password reset. Permission-gated on `staff.write`.
+- **Hotspot + PPPoE pages** — shared `ServiceSubsPage` component listing subscriptions filtered by `package.serviceType` (HOTSPOT/PPPOE/BOTH) with status/search filters and activate/suspend/resume/cancel actions.
+- **Support module (API + UI)** — `support/tickets` CRUD: list w/ status+priority+search filters, create (customer picker), update status/priority/assignee. Permissions: `customers.read`/`customers.write`.
+- **Settings module (API + UI)** — `GET/PATCH /settings` for tenant business profile (name, currency, timezone, language, taxRate, contacts, address); whitelisted fields only, audit-logged. Permissions: `tenant.settings.read`/`tenant.settings.write`.
+- **Module registration** — `SupportModule`, `SettingsModule` added to `AppModule`.
+
+### APIs implemented
+
+- `GET/POST /support/tickets`, `GET/PATCH /support/tickets/:id`
+- `GET/PATCH /settings`
+
+### Tests executed
+
+- API `tsc --noEmit`: clean. Web `next build`: 24 routes clean. jest: 12/12.
+
+### Known issues
+
+- Hotspot/PPPoE pages filter client-side on the current page of subscription results (API has no `serviceType` query param — acceptable at current scale; add server-side filter if volume grows).
+- Support tickets have no comment/reply thread or customer-portal linkage yet.
+- Settings covers business profile only; payment-provider, notification-provider, RADIUS, backup, and API-key settings still need dedicated endpoints/env config.
 
 ---
 
