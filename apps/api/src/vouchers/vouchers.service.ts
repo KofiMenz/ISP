@@ -8,6 +8,7 @@ import { Prisma, type Package, type Voucher } from "@mindeye/database";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthPrincipal } from "../common/decorators/current-user.decorator";
 import { generateVoucherCode, normalizeVoucherCode, voucherCodeHash } from "./voucher-code";
+import { AgentsService } from "../agents/agents.service";
 
 export interface GenerateVouchersInput {
   count: number; // 1 = single
@@ -17,13 +18,17 @@ export interface GenerateVouchersInput {
   currency?: string;
   expiresAt?: string; // ISO date — voucher itself expires if unsold/unused
   prefix?: string; // optional batch prefix for readability (not part of uniqueness)
+  agentId?: string; // allocate batch to an agent — commission accrues on each sale
 }
 
 const MAX_BATCH = 5000;
 
 @Injectable()
 export class VouchersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly agents: AgentsService,
+  ) {}
 
   /** Generate a batch of vouchers. Codes are random, unique, hashed for lookup. */
   async generate(input: GenerateVouchersInput, actor: AuthPrincipal) {
@@ -41,6 +46,13 @@ export class VouchersService {
       if (!pkg.isActive) throw new BadRequestException("Package is not active");
     }
 
+    if (input.agentId) {
+      const agent = await this.prisma.agent.findFirst({
+        where: { id: input.agentId, tenantId, status: "ACTIVE" },
+      });
+      if (!agent) throw new NotFoundException("Active agent not found for this tenant");
+    }
+
     const batch = await this.prisma.voucherBatch.create({
       data: {
         tenantId,
@@ -51,6 +63,7 @@ export class VouchersService {
         totalCount: input.count,
         expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
         createdById: actor.userId,
+        agentId: input.agentId ?? null,
       },
     });
 
@@ -185,7 +198,10 @@ export class VouchersService {
    */
   async markSold(id: string, customerId: string | null, actor: AuthPrincipal) {
     const tenantId = this.requireTenant(actor);
-    const voucher = await this.prisma.voucher.findFirst({ where: { id, tenantId } });
+    const voucher = await this.prisma.voucher.findFirst({
+      where: { id, tenantId },
+      include: { batch: { select: { agentId: true, price: true } } },
+    });
     if (!voucher) throw new NotFoundException("Voucher not found");
     if (voucher.status !== "UNSOLD") {
       throw new BadRequestException(`Voucher is already ${voucher.status.toLowerCase()}`);
@@ -199,6 +215,22 @@ export class VouchersService {
         where: { id: voucher.batchId },
         data: { soldCount: { increment: 1 } },
       });
+    }
+    // Commission accrual: batch allocated to an agent → record sale
+    const agentId = voucher.batch?.agentId;
+    const salePrice = Number(voucher.price ?? voucher.batch?.price ?? 0);
+    if (agentId && salePrice > 0) {
+      try {
+        await this.agents.recordSale(
+          tenantId,
+          agentId,
+          salePrice,
+          `Voucher sale ${voucher.id}`,
+          actor,
+        );
+      } catch (err) {
+        // Sale already recorded — never block the sale on commission failure
+      }
     }
     return updated;
   }

@@ -517,9 +517,11 @@ model VoucherBatch {
   soldCount    Int      @default(0)
   expiresAt    DateTime?
   createdById  String?
+  agentId      String?  // agent this batch was allocated to — drives commission accrual on sale
   createdAt    DateTime @default(now())
 
   tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agent   Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
   vouchers Voucher[]
 
   @@index([tenantId])
@@ -737,6 +739,7 @@ model Agent {
 
   tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   commissions Commission[]
+  voucherBatches VoucherBatch[]
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])

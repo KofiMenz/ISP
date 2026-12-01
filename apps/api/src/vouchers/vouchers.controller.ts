@@ -41,6 +41,11 @@ class GenerateVouchersDto implements GenerateVouchersInput {
   @IsOptional()
   @IsString()
   expiresAt?: string;
+
+  @ApiPropertyOptional({ description: "Allocate batch to an agent — commission accrues per sale" })
+  @IsOptional()
+  @IsString()
+  agentId?: string;
 }
 
 class ListVouchersQueryDto {

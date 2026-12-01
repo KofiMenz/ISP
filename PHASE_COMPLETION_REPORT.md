@@ -1,5 +1,9 @@
 # PHASE COMPLETION REPORTS — MindsEYE ISP Billing
 
+> **Post-phase updates (2026-12-02):**
+> - `VoucherBatch.agentId` added (migration `20261202000000_voucher_batch_agent`) — voucher batches can be allocated to agents; `POST /vouchers/generate` accepts `agentId`, and `markSold` now auto-accrues commission via `AgentsService.recordSale` when the batch is agent-allocated. Closes the Phase-10 gap.
+> - Web `/dashboard` rewritten as a live client page — real `/dashboard/stats` + `/reports/revenue` data: 8 stat cards, 14-day revenue bar chart, recent network events. No placeholders remain.
+
 ---
 
 ## PHASE 15 — Production Deployment & Documentation
