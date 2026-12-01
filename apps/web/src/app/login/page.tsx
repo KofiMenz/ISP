@@ -11,6 +11,8 @@ export default function LoginPage() {
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,10 +21,12 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      await login(email, password);
+      await login(email, password, mfaCode || undefined);
       router.replace("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      const msg = err instanceof Error ? err.message : "Login failed";
+      if (/mfa/i.test(msg)) setMfaRequired(true);
+      setError(msg);
     } finally {
       setBusy(false);
     }
@@ -69,6 +73,23 @@ export default function LoginPage() {
             />
           </div>
 
+          {mfaRequired && (
+            <div>
+              <label htmlFor="mfa" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Authenticator code
+              </label>
+              <input
+                id="mfa"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                className="input text-center text-lg tracking-[0.5em]"
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
+              />
+            </div>
+          )}
+
           {error && (
             <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
               {error}
@@ -80,7 +101,8 @@ export default function LoginPage() {
           </button>
 
           <p className="text-center text-xs text-slate-400">
-            Staff portal. Customers use the web portal (Phase 9).
+            Staff portal. Customers use the web portal (Phase 9).{" "}
+            <Link href="/forgot-password" className="text-brand-teal-600 hover:underline">Forgot password?</Link>
           </p>
         </form>
 

@@ -12,6 +12,9 @@ import { PasswordService } from "../common/crypto/password.service";
 import { EncryptionService } from "../common/crypto/encryption.service";
 import type { LoginDto } from "./dto/auth.dto";
 import type { AuthPrincipal } from "../common/decorators/current-user.decorator";
+import { generateTotpSecret, otpauthUri, verifyTotp } from "./totp";
+import { NotificationsService } from "../notifications/notifications.service";
+import { NotificationChannel } from "@mindeye/database";
 
 const REFRESH_COOKIE = "refresh_token";
 const ACCESS_COOKIE = "access_token";
@@ -26,6 +29,7 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly passwords: PasswordService,
     private readonly encryption: EncryptionService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async login(dto: LoginDto, req: Request, res: Response) {
@@ -41,6 +45,13 @@ export class AuthService {
     if (!ok) throw new UnauthorizedException("Invalid credentials");
     if (user.status !== "ACTIVE") {
       throw new UnauthorizedException(`Account is ${user.status.toLowerCase()}`);
+    }
+    if (user.mfaEnabled) {
+      if (!dto.mfaCode) throw new UnauthorizedException("MFA code required");
+      const secret = this.encryption.decrypt(user.mfaSecret!);
+      if (!verifyTotp(secret, dto.mfaCode)) {
+        throw new UnauthorizedException("Invalid MFA code");
+      }
     }
 
     const { accessToken, refreshToken, principal } = await this.issueTokens(user, req);
@@ -124,6 +135,139 @@ export class AuthService {
       ...principal,
       roles: user.roles.map((ur) => ur.role.name),
     });
+  }
+
+  // ---- MFA (TOTP) ----
+
+  /** Generate a pending TOTP secret (encrypted at rest, not yet enabled). */
+  async mfaSetup(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.mfaEnabled) throw new UnauthorizedException("MFA already enabled");
+    const secret = generateTotpSecret();
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { mfaSecret: this.encryption.encrypt(secret) },
+    });
+    return {
+      secret,
+      otpauthUrl: otpauthUri(secret, user.email),
+      message: "Scan the otpauth URL with your authenticator app, then call /auth/mfa/enable with a code.",
+    };
+  }
+
+  async mfaEnable(userId: string, code: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.mfaSecret) throw new UnauthorizedException("Run /auth/mfa/setup first");
+    const secret = this.encryption.decrypt(user.mfaSecret);
+    if (!verifyTotp(secret, code)) throw new UnauthorizedException("Invalid MFA code");
+    await this.prisma.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
+    await this.prisma.auditLog.create({
+      data: { tenantId: user.tenantId, userId, action: "auth.mfa.enable" },
+    });
+    return { mfaEnabled: true };
+  }
+
+  async mfaDisable(userId: string, code: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.mfaEnabled || !user.mfaSecret) return { mfaEnabled: false };
+    const secret = this.encryption.decrypt(user.mfaSecret);
+    if (!verifyTotp(secret, code)) throw new UnauthorizedException("Invalid MFA code");
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { mfaEnabled: false, mfaSecret: null },
+    });
+    await this.prisma.auditLog.create({
+      data: { tenantId: user.tenantId, userId, action: "auth.mfa.disable" },
+    });
+    return { mfaEnabled: false };
+  }
+
+  // ---- Password reset ----
+
+  /** Always returns success — never reveals whether the email exists. */
+  async forgotPassword(email: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { email: email.toLowerCase(), deletedAt: null, status: "ACTIVE" },
+    });
+    if (user) {
+      const token = randomBytes(32).toString("base64url");
+      await this.prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: EncryptionService.sha256(token),
+          expiresAt: new Date(Date.now() + 30 * 60_000),
+        },
+      });
+      const webUrl = process.env.WEB_URL ?? "http://localhost:3000";
+      const link = `${webUrl}/reset-password?token=${token}`;
+      if (user.tenantId) {
+        await this.notifications
+          .send(user.tenantId, {
+            channel: NotificationChannel.EMAIL,
+            recipient: user.email,
+            subject: "Reset your MindsEYE password",
+            body: `Reset your password: ${link}\nThis link expires in 30 minutes. If you did not request this, ignore this email.`,
+          })
+          .catch((err) => this.logger.warn(`Reset email failed for ${user.email}: ${err}`));
+      } else {
+        this.logger.warn(`Password reset requested for tenantless user ${user.email} — no notification channel`);
+      }
+    }
+    return { message: "If that email is registered, a reset link has been sent." };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const tokenHash = EncryptionService.sha256(token);
+    const record = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+    if (!record || record.usedAt || record.expiresAt < new Date()) {
+      throw new UnauthorizedException("Invalid or expired reset token");
+    }
+    const passwordHash = await this.passwords.hash(newPassword);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
+      this.prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
+      this.prisma.userSession.updateMany({
+        where: { userId: record.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    await this.prisma.auditLog.create({
+      data: { tenantId: record.user.tenantId, userId: record.userId, action: "auth.password.reset" },
+    });
+    return { success: true };
+  }
+
+  // ---- Sessions ----
+
+  async listSessions(userId: string) {
+    return this.prisma.userSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true, userAgent: true, ipAddress: true, createdAt: true, expiresAt: true },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  async revokeSession(userId: string, sessionId: string) {
+    const session = await this.prisma.userSession.findFirst({ where: { id: sessionId, userId } });
+    if (!session) throw new UnauthorizedException("Session not found");
+    await this.prisma.userSession.update({ where: { id: sessionId }, data: { revokedAt: new Date() } });
+    return { success: true };
+  }
+
+  async revokeOtherSessions(userId: string, currentRefreshToken?: string) {
+    const currentHash = currentRefreshToken ? EncryptionService.sha256(currentRefreshToken) : null;
+    await this.prisma.userSession.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(currentHash ? { refreshToken: { not: currentHash } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
+    return { success: true };
   }
 
   // ---- internals ----

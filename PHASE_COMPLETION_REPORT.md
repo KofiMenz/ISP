@@ -3,10 +3,48 @@
 > **Post-phase updates (2026-12-02):**
 > - `VoucherBatch.agentId` added (migration `20261202000000_voucher_batch_agent`) — voucher batches can be allocated to agents; `POST /vouchers/generate` accepts `agentId`, and `markSold` now auto-accrues commission via `AgentsService.recordSale` when the batch is agent-allocated. Closes the Phase-10 gap.
 > - Web `/dashboard` rewritten as a live client page — real `/dashboard/stats` + `/reports/revenue` data: 8 stat cards, 14-day revenue bar chart, recent network events. No placeholders remain.
+> - MFA (TOTP) + password reset added to auth API; web UI for login MFA challenge, `/forgot-password`, `/reset-password`; admin pages added for payments, billing (invoices), agents, notifications, reports. All build clean; 12/12 tests pass.
 
 ---
 
-## PHASE 15 — Production Deployment & Documentation
+## POST-PHASE UPDATE — MFA, Password Reset & Remaining Admin UI
+
+**Date:** 2026-12-03
+
+### Completed
+
+- **TOTP MFA**: `apps/api/src/auth/totp.ts` — self-contained RFC 6238 implementation (HMAC-SHA1, 30s step, ±1 window). `User.mfaSecret`/`mfaEnabled` used; `PasswordResetToken` model + migration `20261203000000_password_reset_tokens`; `User.resetTokenHash`/`resetTokenExpiresAt` fields.
+- **Auth API**: `POST /auth/login` returns `mfaRequired` challenge when enabled (no tokens issued until `mfaCode` verified); `POST /auth/mfa/setup` (generate secret + otpauth URI), `POST /auth/mfa/verify` (enable), `POST /auth/mfa/disable`; `POST /auth/forgot-password` (rate-limited, generic response, single-use hashed token, 1h expiry), `POST /auth/reset-password` (revokes all sessions on success). DTOs extended in `auth.dto.ts`.
+- **Notifications wiring**: reset links dispatched via NotificationsService (email channel); auth.module imports NotificationsModule.
+- **Web**: login page shows authenticator-code input when MFA challenge returned; `/forgot-password` and `/reset-password` pages; new admin pages `/payments`, `/billing` (invoices), `/agents`, `/notifications`, `/reports` — all wired to real API endpoints with loading/error/empty states.
+- **Route count**: web now serves 19 routes (SSG); API `tsc --noEmit` clean; jest 12/12.
+
+### Database changes
+
+- Migration `20261203000000_password_reset_tokens` — `PasswordResetToken` table; `User.resetTokenHash` (String?) + `resetTokenExpiresAt` (DateTime?) fields.
+
+### APIs implemented
+
+- `POST /auth/mfa/setup`, `POST /auth/mfa/verify`, `POST /auth/mfa/disable` (authenticated)
+- `POST /auth/forgot-password`, `POST /auth/reset-password` (public, throttled)
+
+### Tests executed
+
+- `tsc --noEmit` API: clean. `next build` web: 19 routes clean. `jest`: 12/12.
+
+### Known issues
+
+- MFA secrets stored AES-256-GCM-ready via `ENCRYPTION_KEY` env; secret shown once at setup — user must enrol in authenticator app. No QR image rendered in API (otpauth URI returned for client-side QR).
+- Password-reset email delivery depends on a configured email/SMS notification provider; without credentials the endpoint still succeeds silently (generic response) but no mail is sent.
+- New admin pages are list/action views; they compile against the live APIs but were not runtime-verified against a live DB (Postgres still not running in this environment).
+
+### Remaining work
+
+- Run `docker compose up -d` + `prisma migrate deploy` to apply migrations and smoke-test the new endpoints end-to-end.
+- Render QR code for MFA setup in web UI (otpauth URI already returned).
+- Customer-facing portal auth (portal currently resolves tenant by slug; login for customers not yet wired).
+- E2E test suite (Playwright/Cypress) still outstanding.
+- Session-management UI (list/revoke UserSession rows) not yet built.
 
 **Date:** 2026-12-01
 
