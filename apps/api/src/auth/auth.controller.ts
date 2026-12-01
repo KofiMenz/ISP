@@ -5,6 +5,7 @@ import { AuthService } from "./auth.service";
 import { LoginDto, RefreshDto } from "./dto/auth.dto";
 import { CurrentUser, type AuthPrincipal } from "../common/decorators/current-user.decorator";
 import { Public } from "../common/decorators/auth.decorators";
+import { Throttle } from "@nestjs/throttler";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -12,6 +13,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post("login")
   @ApiOperation({ summary: "Staff login — returns access token + sets HttpOnly cookies" })
   login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -19,6 +21,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post("refresh")
   @ApiOperation({ summary: "Rotate refresh token and issue a new access token" })
   @ApiCookieAuth("refresh_token")

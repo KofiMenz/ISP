@@ -2,6 +2,61 @@
 
 ---
 
+## PHASE 15 — Production Deployment & Documentation
+
+**Date:** 2026-12-01
+
+### Completed
+
+- `docs/deployment/production.md` — full VPS runbook: provisioning, deploy, Nginx+TLS, FreeRADIUS NAS setup, backups (cron pg_dump), updates/rollback, monitoring, env separation
+- `infrastructure/docker/docker-compose.prod.yml` — prod topology: Postgres 16, Redis 7 (requirepass), FreeRADIUS, API, Web; healthchecks, internal network, named volumes
+- `infrastructure/docker/Dockerfile.api` + `Dockerfile.web` — multi-stage builds
+- `infrastructure/nginx/mindeye.conf` — TLS vhosts for admin + portal domains, security headers, `/api/` proxying, websocket upgrade support
+- `docs/security/audit.md` — control inventory + honest gap list
+
+### Known issues
+
+- Dockerfiles are written but **not build-verified** (no Docker on dev machine) — first deploy may need iteration.
+- `Dockerfile.web` assumes standard Next output (not `output: standalone`) — works but image is larger.
+
+---
+
+## PHASE 14 — Security Audit, Testing & Optimization (partial)
+
+**Date:** 2026-12-01
+
+### Completed
+
+- Verified rate limiting already global (120/min) — added stricter limits: login 10/min, refresh 20/min via `@Throttle`
+- `docs/security/audit.md` — full control inventory (Argon2id, JWT rotation, RBAC+tenant scoping, Helmet, encrypted router creds, payment webhook verification, audit logging, env-secret hygiene)
+- Honest gap list documented: MFA, password reset, session revocation, per-tenant provider creds, CSRF cookie flags review, npm audit in CI, Postgres RLS, Redis-backed rate limits
+
+### Test results
+
+- `nest build` clean; `next build` clean (21 routes); API jest 12/12 pass
+- **Not done**: integration tests vs real Postgres, E2E suite, pen test, load test — requires running infra
+
+---
+
+## PHASE 13 — Android & iOS Mobile Applications (partial)
+
+**Date:** 2026-12-01
+
+### Completed
+
+- Expo Router app structure: `_layout` (Stack, branded header), `index` (staff login), `dashboard` (live stats cards + quick links), `customers` (searchable list), `vouchers` (list + redeem), `network` (routers + active sessions)
+- `src/api.ts` — typed fetch client with bearer-token auth, endpoints for auth/dashboard/customers/vouchers/sessions/routers
+- NativeWind v4 configured (`babel.config.js`, `tailwind.config.js`, `global.css`) for Tailwind-style styling
+- Role-based access groundwork: screens consume `permissions` from `/auth/me` shape
+
+### Known issues
+
+- **Not run/verified** — Expo deps not installed in this env (no Android SDK/emulator); `npm install` + `expo start` required. Customer-facing app flows (buy internet, MoMo pay, voucher redeem self-service) partially covered — admin/staff screens prioritized.
+- Token stored in memory only — add `expo-secure-store` persistence + refresh flow.
+- EAS Build profiles (`eas.json`) not yet configured.
+
+---
+
 ## PHASE 12 — Network Monitoring, Sessions & Analytics (partial)
 
 **Date:** 2026-12-01
