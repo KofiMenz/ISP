@@ -26,6 +26,7 @@ import { InvoicesModule } from "./invoices/invoices.module";
 import { PortalModule } from "./portal/portal.module";
 import { AgentsModule } from "./agents/agents.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { MonitoringModule } from "./monitoring/monitoring.module";
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
     PortalModule,
     AgentsModule,
     NotificationsModule,
+    MonitoringModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

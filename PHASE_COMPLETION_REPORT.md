@@ -2,6 +2,39 @@
 
 ---
 
+## PHASE 12 — Network Monitoring, Sessions & Analytics (partial)
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Executive dashboard** (`GET /dashboard/stats`): real DB aggregates — customers by status, subscriptions by status, routers online/offline, active RADIUS sessions, revenue today/month (count+sum), outstanding invoice balance, vouchers redeemed today/month, subscriptions expiring ≤3 days, last 10 network events
+- **Reports**: `GET /reports/revenue?days=` (per-day payment totals), `/reports/customers?months=` (monthly growth), `/reports/vouchers?days=` (status breakdown + redeemed revenue), `/reports/outstanding` (unpaid invoices aging list)
+- **Network events**: `GET /monitoring/events` (severity/unacked filters, unacked count), `POST /monitoring/events/:id/acknowledge`
+- **Scheduled health sweep**: `MonitoringService` runs `healthSweep()` on an interval (`MONITOR_INTERVAL_MINUTES`, default 5m, `MONITORING_SWEEP_ENABLED=false` to disable) — iterates all tenants' routers through `RoutersService.check` (status + lastSeenAt + NetworkEvent + audit per router), re-entrancy guarded; manual trigger `POST /monitoring/health-sweep`
+- RBAC: `network.monitor.read`, `reports.financial.read`
+
+### 2. Files created
+
+- API: `src/monitoring/{monitoring.module.ts,monitoring.service.ts,monitoring.controller.ts}`
+
+### 4. APIs implemented
+
+`GET /dashboard/stats`, `GET /reports/{revenue,customers,vouchers,outstanding}`, `GET /monitoring/events`, `POST /monitoring/events/:id/acknowledge`, `POST /monitoring/health-sweep`
+
+### 6. Known issues / remaining
+
+- Dashboard/reports return JSON only — CSV/PDF export and chart-ready web dashboard UI pending (web `/dashboard` page still Phase-1 placeholder).
+- Bandwidth/usage analytics need `UsageRecord` ingestion from RADIUS accounting (FreeRADIUS sql module → worker pending).
+- BullMQ job queue not yet introduced — sweep uses `setInterval`; fine at small scale, migrate to BullMQ repeatable jobs when Redis-backed workers land.
+- WebSocket real-time event push not implemented (REST polling works).
+
+### 7. Security considerations
+
+- All endpoints tenant-scoped via `AuthPrincipal.tenantId`; sweep runs as synthetic `system` actor (no user permissions).
+
+---
+
 ## PHASE 11 — Notifications & Automated Messaging (partial)
 
 **Date:** 2026-12-01
