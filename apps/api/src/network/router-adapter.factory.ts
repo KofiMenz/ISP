@@ -1,20 +1,22 @@
 import { Injectable } from "@nestjs/common";
-import type { RouterAdapter, RouterConnectionInfo, RouterHealth, LiveSession, VendorCapabilities } from "./types";
+import type { RouterAdapter, RouterConnectionInfo, RouterHealth, VendorCapabilities } from "./types";
 import { MikrotikAdapter } from "./adapters/mikrotik.adapter";
+import { UnifiAdapter } from "./adapters/unifi.adapter";
+import { OmadaAdapter } from "./adapters/omada.adapter";
 import type { RouterManufacturer } from "@mindeye/database";
 
-/** Stub adapters for vendors landing in Phase 7 — defined here so the
- *  capability matrix and router records can be created now. */
+/** Stub adapter for vendors whose cloud API needs per-tenant credentials —
+ *  registered so capability flags and router records are honest. */
 class UnimplementedAdapter implements RouterAdapter {
   constructor(
     readonly manufacturer: RouterManufacturer,
     readonly capabilities: VendorCapabilities,
   ) {}
   async testConnection(): Promise<RouterHealth> {
-    return { reachable: false, error: "Adapter not implemented yet (Phase 7)" };
+    return { reachable: false, error: "Adapter not implemented yet" };
   }
   async getHealth(): Promise<RouterHealth> {
-    return { reachable: false, error: "Adapter not implemented yet (Phase 7)" };
+    return { reachable: false, error: "Adapter not implemented yet" };
   }
 }
 
@@ -22,33 +24,21 @@ class UnimplementedAdapter implements RouterAdapter {
 export class RouterAdapterFactory {
   private readonly adapters = new Map<RouterManufacturer, RouterAdapter>();
 
-  constructor(private readonly mikrotik: MikrotikAdapter) {
+  constructor(
+    private readonly mikrotik: MikrotikAdapter,
+    private readonly unifi: UnifiAdapter,
+    private readonly omada: OmadaAdapter,
+  ) {
     this.adapters.set("MIKROTIK", mikrotik);
-    this.adapters.set(
-      "UBNT_UNIFI",
-      new UnimplementedAdapter("UBNT_UNIFI", {
-        supportsPPPoE: true, supportsHotspot: false, supportsVoucher: false,
-        supportsRadius: true, supportsSessions: true, supportsBandwidth: true,
-        supportsCaptivePortal: true, supportsFirmware: true,
-        notes: "UniFi controller API — Phase 7",
-      }),
-    );
-    this.adapters.set(
-      "TP_LINK_OMADA",
-      new UnimplementedAdapter("TP_LINK_OMADA", {
-        supportsPPPoE: true, supportsHotspot: true, supportsVoucher: false,
-        supportsRadius: false, supportsSessions: true, supportsBandwidth: true,
-        supportsCaptivePortal: true, supportsFirmware: true,
-        notes: "Omada controller API — Phase 7",
-      }),
-    );
+    this.adapters.set("UBNT_UNIFI", unifi);
+    this.adapters.set("TP_LINK_OMADA", omada);
     this.adapters.set(
       "RUIJIE_REYEE",
       new UnimplementedAdapter("RUIJIE_REYEE", {
         supportsPPPoE: true, supportsHotspot: false, supportsVoucher: false,
         supportsRadius: false, supportsSessions: false, supportsBandwidth: false,
         supportsCaptivePortal: false, supportsFirmware: false,
-        notes: "Reyee cloud API — Phase 7, limited capability set",
+        notes: "Reyee Reyee Cloud API requires per-tenant app credentials — adapter pending.",
       }),
     );
     this.adapters.set(
@@ -63,8 +53,7 @@ export class RouterAdapterFactory {
   }
 
   get(manufacturer: RouterManufacturer): RouterAdapter {
-    const adapter = this.adapters.get(manufacturer) ?? this.adapters.get("GENERIC")!;
-    return adapter;
+    return this.adapters.get(manufacturer) ?? this.adapters.get("GENERIC")!;
   }
 
   /** Static capability matrix for all supported vendors. */

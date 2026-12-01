@@ -20,6 +20,7 @@ model Tenant {
   timezone      String   @default("Africa/Accra")
   currency      String   @default("GHS")
   language      String   @default("en")
+  taxRate       Decimal  @default(0) @db.Decimal(5, 2) // e.g. 15.00 for Ghana VAT — configurable, never hardcoded
   brandingJson  Json?    // logo URL, colors, portal template — non-sensitive presentation data only
   contactEmail  String?
   contactPhone  String?

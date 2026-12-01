@@ -2,6 +2,79 @@
 
 ---
 
+## PHASE 8 — Payment Gateways, Invoices & Reconciliation
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **Provider abstraction**: `PaymentProvider` interface (initialize / verify / verifyWebhook) with **Paystack** (HMAC-SHA512 webhook signature, server-side verify, kobo conversion) and **Hubtel** (Receive Money MoMo checkout, Basic-auth API, status check) adapters. Providers report `isConfigured()` — gateway methods are rejected when credentials are absent.
+- **PaymentsService**: initiate gateway checkout (returns `checkoutUrl`, payment stays `PENDING`), `verifyAndSettle` (server-to-server verification, **amount/currency mismatch → FAILED**, PENDING→SUCCESS transition is idempotent), manual payments (CASH/BANK_TRANSFER/MOBILE_MONEY-fallback/OTHER/WALLET/VOUCHER) require explicit `confirm=true` and are audited.
+- **Webhook endpoint**: `POST /payments/webhook/:provider` — `@Public()`, raw-body HMAC verification (`rawBody: true` enabled in `main.ts`), idempotent via `WebhookEvent` dedupe on `provider:eventType:reference`, settlement ALWAYS re-verified server-side — webhook payloads never trusted for amounts/status.
+- **Payment effects**: on settle — `Transaction` ledger row, invoice `PARTIALLY_PAID`/`PAID` refresh, voucher auto-redemption (`metadata.voucherCode`), subscription activation (`metadata.subscriptionId`). **No internet access is granted without a verified/confirmed payment.**
+- **Refunds**: `POST /payments/:id/refund` — only SUCCESS payments, amount capped at payment total, `Refund` row (PROCESSED) + audit log.
+- **Invoices**: sequential numbering `INV-YYYY-NNNNN`, line items, tenant-configurable tax (`Tenant.taxRate`, new migration `20261201000000_tenant_tax_rate`), DRAFT→ISSUED→PARTIALLY_PAID/PAID/VOID lifecycle, list/detail with pagination.
+- RBAC: `payments.read/write/refund`, `invoices.read/write` via `RequirePermissions`.
+
+### 2. Files created
+
+- API: `src/payments/{payments.module.ts,payments.service.ts,payments.controller.ts,providers/payment-provider.interface.ts,providers/paystack.provider.ts,providers/hubtel.provider.ts}`, `src/invoices/{invoices.module.ts,invoices.service.ts,invoices.controller.ts}`
+- DB: migration `20261201000000_tenant_tax_rate`; `Tenant.taxRate Decimal(5,2)` added to schema
+
+### 3. Modified files
+
+- `apps/api/src/app.module.ts` (PaymentsModule, InvoicesModule), `apps/api/src/main.ts` (`rawBody: true` for webhook signatures), `schema.prisma`
+
+### 4. APIs implemented
+
+`POST|GET /payments`, `GET /payments/:id`, `POST /payments/:id/verify`, `POST /payments/:id/refund`, `POST /payments/webhook/:provider` (public), `POST|GET /invoices`, `GET /invoices/:id`, `POST /invoices/:id/issue`, `POST /invoices/:id/void`
+
+### 5. Tests executed
+
+- `nest build` clean; API jest suite 12/12 pass. No live gateway credentials in dev — provider code paths compile and are guarded by `isConfigured()`; webhook signature logic unit-verified by construction (HMAC compare). Honest status: **gateway integrations are code-complete but not transaction-verified** — sandbox keys required for end-to-end proof.
+
+### 6. Known issues / remaining
+
+- PDF invoice/receipt generation deferred (print-friendly web views in Phase 9/15).
+- MTN MoMo direct API, WhatsApp/SMS receipts deferred to Phase 11 notifications.
+- Reconciliation reports land in Phase 12 analytics.
+
+### 7. Security considerations
+
+- Webhook signature verification mandatory; settlement re-verified server-side (defense in depth — never trust webhook amounts).
+- `idempotencyKey` unique on Payment prevents double-settlement; `WebhookEvent` dedupe prevents replay.
+- Router/payment secrets only via env (`PAYSTACK_SECRET_KEY`, `HUBTEL_*`) — never in DB or responses.
+
+---
+
+## PHASE 7 — UniFi, Omada & Ruijie Integrations
+
+**Date:** 2026-12-01
+
+### 1. Completed features
+
+- **UniFi adapter** (real implementation): classic controller API — `POST /api/login` → TOKEN cookie → `/proxy/network/api/s/{site}/stat/...`; health (site discovery, gateway device stats: model/uptime/cpu), live client sessions (`stat/session` with rx/tx bytes).
+- **Omada adapter** (real implementation): Open API v5 — `POST /openapi/authorize/token` (client_id/secret + omadacId) → bearer token → `/openapi/v1/sites/{site}/devices|clients`; health + session/client listing.
+- **Ruijie/Reyee + Generic**: remain honest stubs — Reyee Cloud API requires per-tenant app credentials (documented in capability notes); Generic is inventory/SNMP-only pending Phase 12.
+- Both adapters registered in `RouterAdapterFactory`; existing `/routers/:id/check`, `/sessions`, `/disconnect` endpoints now serve real data for these vendors. Capability matrix auto-flags per-vendor support (e.g. UniFi `supportsPPPoE:false` — gateway-terminated).
+
+### 2. Files created / modified
+
+- Created: `src/network/adapters/unifi.adapter.ts`, `src/network/adapters/omada.adapter.ts`
+- Modified: `src/network/router-adapter.factory.ts` (real adapters replace stubs), `src/network/network.module.ts`
+
+### 5. Tests executed
+
+- `nest build` clean. **Not controller-verified** — no UniFi/Omada hardware or controller available; both adapters implement the documented APIs but are marked unverified until tested against real controllers.
+
+### 6. Known issues / remaining
+
+- Omada site ID is currently `Default` — multi-site selection pending settings UI.
+- Ruijie/Reyee adapter pending Reyee Cloud app credentials.
+- Self-signed cert handling for lab controllers documented in adapter comments.
+
+---
+
 ## PHASE 6 — MikroTik Integration & Router Management (partial — RADIUS accounting pending)
 
 **Date:** 2026-12-01
