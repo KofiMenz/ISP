@@ -5,7 +5,7 @@
   "scripts": {
     "build": "npm run build -w @mindeye/shared && npm run build -w @mindeye/database && nest build",
     "dev": "npm run build -w @mindeye/shared && npm run build -w @mindeye/database && nest start --watch",
-    "start": "node dist/main.js",
+    "start": "npx prisma migrate deploy --schema ../database/prisma/schema.prisma && node dist/main.js",
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\" || true",
     "test": "jest --passWithNoTests",
