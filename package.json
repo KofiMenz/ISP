@@ -20,6 +20,9 @@
     "db:studio": "npm run studio -w packages/database",
     "db:seed": "npm run seed -w packages/database"
   },
+  "overrides": {
+    "react-native": "0.76.9"
+  },
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"

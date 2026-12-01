@@ -16,8 +16,13 @@ export default function Network() {
     setLoading(true);
     try {
       const [r, s] = await Promise.allSettled([api.routers(), api.sessions()]);
-      if (r.status === "fulfilled") setRouters((r.value as { items?: RouterRow[] }).items ?? (r.value as RouterRow[]));
-      if (s.status === "fulfilled") setSessions((s.value as { items?: SessionRow[] }).items ?? (s.value as SessionRow[]));
+      const unwrap = <T,>(v: unknown): T[] => {
+        if (Array.isArray(v)) return v as T[];
+        const items = (v as { items?: T[]; data?: T[] })?.items ?? (v as { data?: T[] })?.data;
+        return Array.isArray(items) ? items : [];
+      };
+      if (r.status === "fulfilled") setRouters(unwrap<RouterRow>(r.value));
+      if (s.status === "fulfilled") setSessions(unwrap<SessionRow>(s.value));
     } finally { setLoading(false); }
   }, []);
 

@@ -45,6 +45,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export async function downloadFile(path: string, filename: string) {
+  const token = getAccessToken();
+  const res = await fetch(`${API_URL}/api/v1${path}`, {
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error(`Download failed (${res.status})`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export async function login(email: string, password: string, mfaCode?: string) {
   const data = await request<{ user: AuthUser; accessToken: string }>("/auth/login", {
     method: "POST",

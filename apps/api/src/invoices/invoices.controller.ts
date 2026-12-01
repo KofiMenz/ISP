@@ -6,10 +6,13 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { InvoiceStatus } from "@mindeye/database";
 import { InvoicesService } from "./invoices.service";
+import { InvoicesPdfService } from "./pdf.service";
 import { BadRequestException } from "@nestjs/common";
 import { RequirePermissions } from "../common/decorators/auth.decorators";
 import { PERMISSIONS } from "@mindeye/shared";
@@ -42,7 +45,10 @@ export class InvoicesController {
     return u.tenantId;
   }
 
-  constructor(private readonly invoices: InvoicesService) {}
+  constructor(
+    private readonly invoices: InvoicesService,
+    private readonly pdf: InvoicesPdfService,
+  ) {}
 
   @Post()
   @RequirePermissions(PERMISSIONS.INVOICES_WRITE)
@@ -74,6 +80,17 @@ export class InvoicesController {
   @RequirePermissions(PERMISSIONS.INVOICES_READ)
   findOne(@CurrentUser() user: AuthPrincipal, @Param("id") id: string) {
     return this.invoices.findOne(this.tid(user), id);
+  }
+
+  @Get(":id/pdf")
+  @RequirePermissions(PERMISSIONS.INVOICES_READ)
+  @ApiOperation({ summary: "Download invoice as PDF" })
+  async download(@CurrentUser() user: AuthPrincipal, @Param("id") id: string, @Res() res: Response) {
+    const buffer = await this.pdf.invoicePdf(this.tid(user), id);
+    const invoice = await this.invoices.findOne(this.tid(user), id);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="invoice-${invoice.invoiceNumber}.pdf"`);
+    res.send(buffer);
   }
 
   @Post(":id/issue")

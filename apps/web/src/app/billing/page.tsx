@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiRequest } from "@/lib/auth-client";
+import { apiRequest, downloadFile } from "@/lib/auth-client";
 import { useAuth } from "@/components/auth-provider";
 import { Card } from "@/components/ui/card";
 
@@ -98,6 +98,7 @@ export default function BillingPage() {
                 <td className="px-4 py-3 text-xs text-slate-500">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</td>
                 <td className="px-4 py-3">
                   <div className="flex gap-1">
+                    <button onClick={() => downloadFile(`/invoices/${inv.id}/pdf`, `invoice-${inv.invoiceNumber}.pdf`).catch((e) => alert(e.message))} className="rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700">PDF</button>
                     {inv.status === "DRAFT" && <button onClick={() => act(inv.id, "issue")} disabled={busy === inv.id} className="rounded bg-sky-600 px-2 py-1 text-xs text-white disabled:opacity-50">Issue</button>}
                     {inv.status !== "PAID" && inv.status !== "VOID" && <button onClick={() => act(inv.id, "void")} disabled={busy === inv.id} className="rounded bg-rose-600 px-2 py-1 text-xs text-white disabled:opacity-50">Void</button>}
                   </div>
