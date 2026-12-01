@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
 import { apiRequest } from "@/lib/auth-client";
 import { useAuth } from "@/components/auth-provider";
 import { Card } from "@/components/ui/card";
@@ -15,6 +16,7 @@ export default function SecurityPage() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [mfaEnabled, setMfaEnabled] = useState(false);
   const [setup, setSetup] = useState<MfaSetup | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [disableCode, setDisableCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +44,9 @@ export default function SecurityPage() {
     try {
       const res = await apiRequest<MfaSetup>("/auth/mfa/setup", { method: "POST" });
       setSetup(res); setCode("");
+      QRCode.toDataURL(res.otpauthUrl, { width: 180, margin: 1 })
+        .then(setQrDataUrl)
+        .catch(() => setQrDataUrl(null));
     } catch (e) { setError(e instanceof Error ? e.message : "Setup failed"); }
     finally { setBusy(false); }
   }
@@ -101,7 +106,11 @@ export default function SecurityPage() {
 
         {setup && (
           <div className="mt-4 space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
-            <p className="text-sm text-slate-600 dark:text-slate-300">Add this key to your authenticator app (or open the otpauth URL on your phone):</p>
+            {qrDataUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={qrDataUrl} alt="TOTP QR code" className="mx-auto rounded-lg bg-white p-2" width={180} height={180} />
+            )}
+            <p className="text-sm text-slate-600 dark:text-slate-300">Scan with your authenticator app, or enter this key manually:</p>
             <code className="block break-all rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{setup.secret}</code>
             <details className="text-xs text-slate-500">
               <summary className="cursor-pointer">Show otpauth URL</summary>
