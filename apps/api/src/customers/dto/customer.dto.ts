@@ -1,12 +1,15 @@
 import {
   IsEmail,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  Min,
 } from "class-validator";
+import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { paginationQuerySchema } from "@mindeye/shared";
 import { z } from "zod";
@@ -93,16 +96,32 @@ export class UpdateCustomerDto {
 
 export class ListCustomersQueryDto {
   @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number;
   @ApiPropertyOptional({ default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   search?: string;
   @ApiPropertyOptional({ enum: ["ACTIVE", "SUSPENDED", "EXPIRED", "CLOSED"] })
+  @IsOptional()
+  @IsIn(["ACTIVE", "SUSPENDED", "EXPIRED", "CLOSED"])
   status?: "ACTIVE" | "SUSPENDED" | "EXPIRED" | "CLOSED";
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   category?: string;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   locationId?: string;
 }
 

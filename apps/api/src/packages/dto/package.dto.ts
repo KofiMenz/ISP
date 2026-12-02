@@ -11,7 +11,7 @@ import {
   Min,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { Type } from "class-transformer";
+import { Type, Transform } from "class-transformer";
 
 const PACKAGE_TYPES = [
   "HOURLY", "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "ANNUAL",
@@ -114,15 +114,32 @@ export class UpdatePackageDto extends CreatePackageDto {
 
 export class ListPackagesQueryDto {
   @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number;
   @ApiPropertyOptional({ default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   search?: string;
   @ApiPropertyOptional({ enum: PACKAGE_TYPES })
+  @IsOptional()
+  @IsIn(PACKAGE_TYPES as unknown as string[])
   type?: string;
   @ApiPropertyOptional({ enum: SERVICE_TYPES })
+  @IsOptional()
+  @IsIn(SERVICE_TYPES as unknown as string[])
   serviceType?: string;
   @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === "true")
+  @IsBoolean()
   isActive?: boolean;
 }

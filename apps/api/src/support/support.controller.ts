@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from "class-validator";
+import { Type } from "class-transformer";
 import { PERMISSIONS } from "@mindeye/shared";
 import { SupportService } from "./support.service";
 import { RequirePermissions } from "../common/decorators/auth.decorators";
@@ -47,9 +48,22 @@ class UpdateTicketDto {
 }
 
 class ListTicketsQuery {
-  @ApiPropertyOptional() page?: number;
-  @ApiPropertyOptional() limit?: number;
-  @ApiPropertyOptional() search?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  limit?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  search?: string;
   @ApiPropertyOptional({ enum: ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] })
   @IsOptional() @IsIn(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]) status?: string;
   @ApiPropertyOptional({ enum: ["LOW", "NORMAL", "HIGH", "URGENT"] })

@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
-import { IsIn, IsOptional, IsString } from "class-validator";
+import { IsIn, IsInt, IsOptional, IsString, Min } from "class-validator";
+import { Type } from "class-transformer";
 import { PERMISSIONS } from "@mindeye/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { RequirePermissions } from "../common/decorators/auth.decorators";
@@ -9,10 +10,20 @@ import { BadRequestException } from "@nestjs/common";
 
 class ListSessionsQueryDto {
   @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number;
   @ApiPropertyOptional({ default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   search?: string;
   @ApiPropertyOptional({ enum: ["pppoe", "hotspot"] })
   @IsOptional()

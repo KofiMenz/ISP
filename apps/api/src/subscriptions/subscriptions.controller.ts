@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
-import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
+import { Type } from "class-transformer";
 import { PERMISSIONS } from "@mindeye/shared";
 import type { SubscriptionStatus } from "@mindeye/database";
 import { SubscriptionsService, type CreateSubscriptionInput } from "./subscriptions.service";
@@ -26,14 +27,28 @@ class CreateSubscriptionDto {
 
 class ListSubscriptionsQueryDto {
   @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number;
   @ApiPropertyOptional({ default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   search?: string;
   @ApiPropertyOptional({ enum: ["PENDING", "ACTIVE", "EXPIRED", "SUSPENDED", "CANCELLED"] })
+  @IsOptional()
+  @IsIn(["PENDING", "ACTIVE", "EXPIRED", "SUSPENDED", "CANCELLED"])
   status?: SubscriptionStatus;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   customerId?: string;
 }
 

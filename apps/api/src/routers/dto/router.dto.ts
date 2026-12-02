@@ -118,15 +118,31 @@ export class UpdateRouterDto {
 
 export class ListRoutersQueryDto {
   @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number;
   @ApiPropertyOptional({ default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   search?: string;
   @ApiPropertyOptional({ enum: ROUTER_MANUFACTURERS })
+  @IsOptional()
+  @IsIn(ROUTER_MANUFACTURERS as unknown as string[])
   manufacturer?: string;
   @ApiPropertyOptional({ enum: ["ONLINE", "OFFLINE", "DEGRADED", "UNKNOWN"] })
+  @IsOptional()
+  @IsIn(["ONLINE", "OFFLINE", "DEGRADED", "UNKNOWN"])
   status?: string;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   locationId?: string;
 }

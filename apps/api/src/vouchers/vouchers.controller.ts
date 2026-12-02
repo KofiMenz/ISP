@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, Res } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Max, Min } from "class-validator";
+import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Max, Min } from "class-validator";
 import type { Response } from "express";
 import { PERMISSIONS } from "@mindeye/shared";
 import { VouchersService, type GenerateVouchersInput } from "./vouchers.service";
@@ -50,14 +50,28 @@ class GenerateVouchersDto implements GenerateVouchersInput {
 
 class ListVouchersQueryDto {
   @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number;
   @ApiPropertyOptional({ default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   batchId?: string;
   @ApiPropertyOptional({ enum: ["UNSOLD", "SOLD", "ACTIVATED", "REDEEMED", "EXPIRED", "CANCELLED"] })
+  @IsOptional()
+  @IsIn(["UNSOLD", "SOLD", "ACTIVATED", "REDEEMED", "EXPIRED", "CANCELLED"])
   status?: string;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   search?: string;
 }
 

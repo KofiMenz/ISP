@@ -9,7 +9,10 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  IsInt,
+  Min,
 } from "class-validator";
+import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { paginationQuerySchema } from "@mindeye/shared";
 
@@ -74,12 +77,24 @@ export class ResetPasswordDto {
 
 export class ListUsersQueryDto {
   @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   page?: number;
   @ApiPropertyOptional({ default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   limit?: number;
   @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   search?: string;
   @ApiPropertyOptional({ enum: ["ACTIVE", "SUSPENDED", "INVITED"] })
+  @IsOptional()
+  @IsIn(["ACTIVE", "SUSPENDED", "INVITED"])
   status?: "ACTIVE" | "SUSPENDED" | "INVITED";
 }
 
