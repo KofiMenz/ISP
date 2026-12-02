@@ -13,6 +13,13 @@ async function bootstrap() {
   app.set("trust proxy", 1);
   app.use(helmet());
   app.use(cookieParser());
+  // Prisma returns BigInt for BigInt columns — JSON.stringify cannot serialize them.
+  app.use((_req, res, next) => {
+    const originalJson = res.json.bind(res);
+    res.json = (body: unknown) =>
+      originalJson(JSON.parse(JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? Number(v) : v))));
+    next();
+  });
   app.enableCors({
     origin: (process.env.CORS_ORIGINS || "http://localhost:3000")
       .split(",")
