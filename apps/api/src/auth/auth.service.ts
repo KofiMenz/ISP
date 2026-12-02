@@ -71,7 +71,7 @@ export class AuthService {
       },
     });
 
-    return { user: this.publicUser(principal), accessToken };
+    return { user: this.publicUser(principal), accessToken, refreshToken };
   }
 
   async refresh(refreshToken: string | undefined, req: Request, res: Response) {
@@ -109,7 +109,7 @@ export class AuthService {
       req,
     );
     this.setCookies(res, accessToken, newRefresh);
-    return { user: this.publicUser(principal), accessToken };
+    return { user: this.publicUser(principal), accessToken, refreshToken: newRefresh };
   }
 
   async logout(refreshToken: string | undefined, req: Request, res: Response) {

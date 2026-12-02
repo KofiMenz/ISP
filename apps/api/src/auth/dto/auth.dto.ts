@@ -43,8 +43,8 @@ export class ResetPasswordDto {
 }
 
 export class RefreshDto {
-  @ApiProperty({ description: "Refresh token (or sent via HttpOnly cookie)" })
+  @ApiProperty({ required: false, description: "Refresh token (or sent via HttpOnly cookie)" })
   @IsString()
-  @IsNotEmpty()
-  refreshToken!: string;
+  @IsOptional()
+  refreshToken?: string;
 }

@@ -2,6 +2,7 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 const TOKEN_KEY = "mindeye_access_token";
+const REFRESH_KEY = "mindeye_refresh_token";
 
 export interface AuthUser {
   id: string;
@@ -15,6 +16,16 @@ export interface AuthUser {
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(TOKEN_KEY);
+}
+
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(REFRESH_KEY);
+}
+
+export function setRefreshToken(token: string | null) {
+  if (token) localStorage.setItem(REFRESH_KEY, token);
+  else localStorage.removeItem(REFRESH_KEY);
 }
 
 export function setAccessToken(token: string | null) {
@@ -61,11 +72,12 @@ export async function downloadFile(path: string, filename: string) {
 }
 
 export async function login(email: string, password: string, mfaCode?: string) {
-  const data = await request<{ user: AuthUser; accessToken: string }>("/auth/login", {
+  const data = await request<{ user: AuthUser; accessToken: string; refreshToken?: string }>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password, ...(mfaCode ? { mfaCode } : {}) }),
   });
   setAccessToken(data.accessToken);
+  if (data.refreshToken) setRefreshToken(data.refreshToken);
   return data.user;
 }
 
@@ -85,23 +97,29 @@ export async function resetPassword(token: string, newPassword: string) {
 
 export async function refreshSession(): Promise<boolean> {
   try {
-    const data = await request<{ accessToken: string }>("/auth/refresh", {
+    const data = await request<{ accessToken: string; refreshToken?: string }>("/auth/refresh", {
       method: "POST",
-      body: JSON.stringify({}),
+      body: JSON.stringify({ refreshToken: getRefreshToken() ?? undefined }),
     });
     setAccessToken(data.accessToken);
+    if (data.refreshToken) setRefreshToken(data.refreshToken);
     return true;
   } catch {
     setAccessToken(null);
+    setRefreshToken(null);
     return false;
   }
 }
 
 export async function logout() {
   try {
-    await request("/auth/logout", { method: "POST", body: JSON.stringify({}) });
+    await request("/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken: getRefreshToken() ?? undefined }),
+    });
   } finally {
     setAccessToken(null);
+    setRefreshToken(null);
   }
 }
 
